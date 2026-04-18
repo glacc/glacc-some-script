@@ -1,0 +1,72 @@
+#!/usr/bin/python
+
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) 2025 Glacc
+
+import sys
+import subprocess
+import json
+
+class DisplayMode:
+    id: int
+    name: str
+
+    size_x: int
+    size_y: int
+    rate: float
+
+    def __init__(self, id: int, name: str, width: int = -1, height: int = -1, rate: float = -1.0):
+        self.id = id
+        self.name = name
+
+        self.size_x = width
+        self.size_y = height
+        
+        self.rate = rate
+
+disp_num = -1
+
+argv = sys.argv
+if len(argv) == 2:
+    disp_num = int(argv[1])
+
+if disp_num < 0:
+    disp_num = 0
+
+kde_screen_status_json_str = subprocess.run(["kscreen-doctor", "-j"], capture_output=True, text=True)
+kde_screen_status = json.loads(kde_screen_status_json_str.stdout)
+
+curr_disp_mode_id: int = (int(kde_screen_status["outputs"][0]["currentModeId"]) - 1)
+disp_name: str = kde_screen_status["outputs"][disp_num]["name"]
+
+disp_modes_dict: str = kde_screen_status["outputs"][disp_num]["modes"]
+
+display_modes: list[DisplayMode] = []
+
+for disp_mode_item in disp_modes_dict:
+    display_modes.append(DisplayMode(int(disp_mode_item["id"]) - 1, disp_mode_item["name"], int(disp_mode_item["size"]["width"]), int(disp_mode_item["size"]["height"]), float(disp_mode_item["refreshRate"])))
+
+display_modes.sort(key=lambda x: x.id)
+
+curr_disp_mode = display_modes[curr_disp_mode_id]
+next_id = curr_disp_mode_id + 1
+while True:
+    if next_id == len(display_modes):
+        next_id = 0
+
+    next_disp_mode = display_modes[next_id]
+
+    size_x_equal = next_disp_mode.size_x == curr_disp_mode.size_x
+    size_y_equal = next_disp_mode.size_y == curr_disp_mode.size_y
+
+    if next_disp_mode.size_x == curr_disp_mode.size_x and next_disp_mode.size_y == curr_disp_mode.size_y:
+        subprocess.run(["notify-send", "-a", "=w=", "Display mode has been changed to: " + str(next_disp_mode.size_x) + "x" + str(next_disp_mode.size_y) + " @ " + str(round(next_disp_mode.rate, 3)) + "Hz"])
+        subprocess.run(["kscreen-doctor", "output." + disp_name + ".mode." + next_disp_mode.name])
+        exit(0)
+
+    next_id += 1
+
+    if next_id == curr_disp_mode_id:
+        print("done. mode not switched.")
+        exit(0)
+

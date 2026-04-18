@@ -1,0 +1,13 @@
+#!/bin/bash
+
+SWD="$(dirname "$(realpath "$0")")"
+
+SCRIPT_NAME="kde-cycle-refresh-rate"
+
+SRC_PATH="$SWD/$SCRIPT_NAME"
+DST_PATH="$HOME/.local/bin/$SCRIPT_NAME"
+
+chmod +x $SRC_PATH
+
+cp $SRC_PATH $DST_PATH
+echo "copied to $DST_PATH"
